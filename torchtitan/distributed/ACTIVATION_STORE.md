@@ -159,21 +159,8 @@ first save, and every later save of it reads that copy. Two rules follow:
    convolution output: the save of `q` quantizes the whole output, and the
    saves of `k` and `v` read that copy.
 
-Quantization does not check for a storage written after its first save:
-such a model already fails without quantization, where autograd raises in
-backward.
-
-The bf16 storage is freed once nothing else holds it, and the first `unpack`
-dequantizes it once for all its views. Blocks run over the storage's memory,
-not along a tensor dimension, since one storage is saved through views of
-different shapes.
-
-Quantized storage on GPU needs no extra streams or pinned memory, so only the
-format limits the hardware. The FP8 kernels are plain torch ops compiled with
-`local_compile.compile`, so an out-of-tree backend compiles them with its own
-compiler. `Float8Blockwise128Quantizer` raises only on NVIDIA GPUs older than
-SM89, where Triton has no `float8_e4m3fn` conversion. It is verified on
-NVIDIA GPUs from SM89; ROCm and other accelerators are not verified yet.
+`Float8Blockwise128Quantizer` is verified on NVIDIA GPUs from SM89, and raises
+on older ones, where Triton has no `float8_e4m3fn` conversion.
 
 TODO: if a consumer reads the FP8 payload directly, such as an FP8 backward
 GEMM that skips dequantizing, the layout has to match that kernel's.
