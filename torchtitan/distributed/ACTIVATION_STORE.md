@@ -159,8 +159,8 @@ first save, and every later save of it reads that copy. Two rules follow:
    convolution output: the save of `q` quantizes the whole output, and the
    saves of `k` and `v` read that copy.
 
-`Float8Blockwise128Quantizer` is verified on NVIDIA GPUs from SM89, and raises
-on older ones, where Triton has no `float8_e4m3fn` conversion.
+`Float8Blockwise128Quantizer` is only verified on NVIDIA GPUs from SM89, and
+raises on other hardware.
 
 TODO: if a consumer reads the FP8 payload directly, such as an FP8 backward
 GEMM that skips dequantizing, the layout has to match that kernel's.
