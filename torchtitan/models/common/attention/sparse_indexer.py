@@ -17,7 +17,6 @@ from torchtitan.distributed.spmd_types import spmd_mesh_group, spmd_mesh_size
 from torchtitan.models.base.module import Module
 from torchtitan.models.common.attn_gym import lightning_indexer
 from torchtitan.models.common.aux_loss import AuxLoss
-from torchtitan.tools.utils import has_cuda_capability
 
 from .attention import VarlenAttentionMetadata
 
@@ -94,14 +93,6 @@ class InnerIndexer(Module):
             When requested, ``scores`` holds the selected logits with ``-inf``
             in unusable slots. Otherwise it has shape ``[T, 0]``.
         """
-        # The fused kernels need fp16/bf16 on NVIDIA SM90 or newer and do not
-        # fall back; CPU, fp32, ROCm, and older GPUs use the reference
-        # implementation.
-        fused = (
-            idx_q.is_cuda
-            and idx_q.dtype in (torch.float16, torch.bfloat16)
-            and has_cuda_capability(9, 0)
-        )
         k = min(self.topk, attention_metadata.max_k)
         with torch.no_grad():
             topk_indices = lightning_indexer(
@@ -113,7 +104,6 @@ class InnerIndexer(Module):
                 compress_ratio=self.ratio,
                 cu_seqlens=attention_metadata.cu_seq_q,
                 cu_seqlens_k=attention_metadata.cu_seq_k,
-                impl="fused" if fused else "reference",
             ).squeeze(0)
 
         if not return_scores:
